@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Resizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Theme: IBM Carbon Design System, Gray 100 (dark). Token values from @carbon/themes g100. */
+:root{--bg:#161616;--layer:#262626;--layer-hover:#333;--border:#393939;--border-strong:#8d8d8d;
+--text:#f4f4f4;--text-2:#c6c6c6;--text-3:#8d8d8d;--blue:#0f62fe;--blue-hover:#0353e9;--blue-text:#78a9ff;
+--green:#42be65;--red:#fa4d56;--yellow:#f1c21b;
+--sans:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.43 var(--sans);letter-spacing:.16px}
+header{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border)}
+header h1{font-size:14px;font-weight:600;margin:0}
+.tag{font:12px var(--mono);background:var(--layer);color:var(--text-2);padding:2px 10px;border-radius:24px}
+main{display:grid;grid-template-columns:380px 1fr;min-height:calc(100vh - 48px)}
+aside{background:var(--layer);border-right:1px solid var(--border);padding:24px 16px}
+section.r{padding:24px 32px;min-width:0}
+h2{font-size:16px;font-weight:600;margin:0 0 12px}
+.group{margin-bottom:32px}
+.hint{color:var(--text-2);font-size:12px;margin:0 0 12px}
+label.opt{display:flex;align-items:center;gap:12px;padding:8px;cursor:pointer}
+label.opt:hover{background:var(--layer-hover)}
+label.opt .dim{margin-left:auto;font:12px var(--mono);color:var(--text-2)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue);margin:0}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field>span{font-size:12px;color:var(--text-2)}
+input[type=text],input[type=number],select{height:40px;background:var(--bg);color:var(--text);border:0;border-bottom:1px solid var(--border-strong);padding:0 12px;font:inherit;width:100%;border-radius:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;cursor:pointer;border:0;height:40px;padding:0 16px;color:#fff;border-radius:0}
+button.p{background:var(--blue)}button.p:hover{background:var(--blue-hover)}
+button.s{background:#393939}button.s:hover{background:#4c4c4c}
+button.g{background:none;color:var(--blue-text);height:32px;padding:0 8px}button.g:hover{background:var(--layer-hover)}
+button:disabled{background:#393939;color:#8d8d8d;cursor:not-allowed}
+:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:40px 16px;border:1px dashed var(--border-strong);cursor:pointer;text-align:center}
+.drop:hover,.drop.over{background:var(--layer)}
+.drop b{font-weight:600}.drop small{color:var(--text-2)}
+.queue{list-style:none;padding:0;margin:16px 0}
+.queue li{display:flex;align-items:center;gap:12px;padding:0 0 0 16px;height:40px;background:var(--layer);border-bottom:1px solid var(--bg)}
+.queue .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue .z{font:12px var(--mono);color:var(--text-2)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.note{padding:12px 16px;background:var(--layer);border-left:3px solid var(--blue-text);margin:12px 0;font-size:14px}
+.note.err{border-color:var(--red)}.note.warn{border-color:var(--yellow)}.note.ok{border-color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:8px 0 24px}
+th{text-align:left;font-weight:600;font-size:12px;color:var(--text-2);background:var(--layer);padding:8px 16px}
+td{padding:8px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+td.m{font-family:var(--mono);font-size:12px;white-space:nowrap}
+td img{width:48px;height:48px;object-fit:contain;background:#000;display:block}
+.src{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:24px}
+.src span{color:var(--text-2);font:12px var(--mono)}
+a{color:var(--blue-text)}
+.wrap{overflow-x:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--border)}section.r{padding:24px 16px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .11s}}
+</style>
+</head>
+<body>
+<header><h1>Image Resizer</h1><span class="tag">libvips</span></header>
+<main>
+<aside>
+  <div class="group">
+    <h2>Sizes</h2>
+    <p class="hint">Images are never enlarged. Sizes bigger than the original are skipped.</p>
+    <div id="presets"></div>
+  </div>
+  <div class="group">
+    <h2>Custom size</h2>
+    <div class="field"><span>Name (optional)</span><input type="text" id="cn" placeholder="banner"></div>
+    <div class="row">
+      <div class="field"><span>Width (px)</span><input type="number" id="cw" min="1" max="10000"></div>
+      <div class="field"><span>Height (px)</span><input type="number" id="ch" min="1" max="10000"></div>
+    </div>
+    <div class="field"><span>Fit</span>
+      <select id="cf"><option value="inside">Fit inside, keep proportions</option><option value="cover">Crop to fill</option><option value="contain">Pad to fit</option></select></div>
+    <button class="s" id="add">Add size</button>
+    <div id="customs" style="margin-top:12px"></div>
+  </div>
+  <div class="group">
+    <h2>Output</h2>
+    <div class="field"><span>Format</span>
+      <select id="fmt"><option value="original">Same as original</option><option value="jpeg">JPEG</option><option value="webp">WebP</option><option value="avif">AVIF</option><option value="png">PNG</option></select></div>
+    <div class="field"><span>Quality: <b id="qv">85</b></span><input type="range" id="q" min="40" max="100" value="85"></div>
+    <label class="opt"><input type="checkbox" id="sh" checked>Sharpen after resizing</label>
+    <label class="opt"><input type="checkbox" id="st" checked>Remove metadata (EXIF, GPS)</label>
+  </div>
+</aside>
+<section class="r">
+  <label class="drop" id="drop" tabindex="0">
+    <b>Drop images here or click to browse</b><small>JPEG, PNG, WebP, AVIF, TIFF, GIF. Up to 50 files, 30 MB each.</small>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </label>
+  <ul class="queue" id="queue"></ul>
+  <div class="bar"><button class="p" id="go" disabled>Resize</button><button class="g" id="clear" hidden>Clear files</button></div>
+  <div id="out"></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}e.append(...c.flat());return e};
+const FIT={inside:'fit inside',cover:'crop',contain:'pad'};
+const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const dim=s=>`${s.width||'auto'} × ${s.height||'auto'}`;
+let files=[],sizes=[],nextId=1;
+
+function renderSizes(){
+  const box=$('#presets');box.replaceChildren();
+  sizes.filter(s=>!s.custom).forEach(s=>box.append(row(s)));
+  const c=$('#customs');c.replaceChildren();
+  sizes.filter(s=>s.custom).forEach(s=>c.append(row(s,true)));
+  update();
+}
+function row(s,removable){
+  const cb=el('input',{type:'checkbox',checked:s.on,onchange:e=>{s.on=e.target.checked;update()}});
+  const l=el('label',{class:'opt'},cb,el('span',{},s.name),el('span',{class:'dim'},`${dim(s)} ${FIT[s.fit]}`));
+  if(!removable)return l;
+  const x=el('button',{class:'g',type:'button','aria-label':'Remove '+s.name,onclick:e=>{e.preventDefault();sizes=sizes.filter(z=>z!==s);renderSizes()}},'Remove');
+  l.append(x);return l;
+}
+function update(){
+  const n=sizes.filter(s=>s.on).length;
+  $('#go').disabled=!files.length||!n;
+  $('#go').textContent=files.length&&n?`Resize ${files.length} image${files.length>1?'s':''} to ${n} size${n>1?'s':''}`:'Resize';
+  $('#clear').hidden=!files.length;
+  const q=$('#queue');q.replaceChildren(...files.map((f,i)=>el('li',{},el('span',{class:'n'},f.name),el('span',{class:'z'},kb(f.size)),
+    el('button',{class:'g',type:'button','aria-label':'Remove '+f.name,onclick:()=>{files.splice(i,1);update()}},'Remove'))));
+}
+function addFiles(list){
+  for(const f of list)if(f.type.startsWith('image/'))files.push(f);
+  update();
+}
+$('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+const d=$('#drop');
+d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
+['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));
+['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
+d.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('#clear').onclick=()=>{files=[];update()};
+$('#q').oninput=e=>$('#qv').textContent=e.target.value;
+$('#fmt').onchange=e=>{$('#q').disabled=e.target.value==='png'};
+$('#add').onclick=()=>{
+  const w=+$('#cw').value||0,h=+$('#ch').value||0,fit=$('#cf').value;
+  if(!w&&!h)return note('Enter a width, a height, or both.','err');
+  if(fit!=='inside'&&!(w&&h))return note('Crop and pad need both width and height.','err');
+  sizes.push({id:'c'+nextId++,name:$('#cn').value.trim()||`${w||'auto'}x${h||'auto'}`,width:w,height:h,fit,on:true,custom:true});
+  $('#cn').value=$('#cw').value=$('#ch').value='';renderSizes();
+};
+function note(msg,kind=''){const n=el('div',{class:'note '+kind,role:'alert'},msg);$('#out').replaceChildren(n)}
+
+$('#go').onclick=async()=>{
+  const fd=new FormData();
+  files.forEach(f=>fd.append('files',f));
+  fd.append('sizes',JSON.stringify(sizes.filter(s=>s.on).map(({name,width,height,fit})=>({name,width,height,fit}))));
+  fd.append('format',$('#fmt').value);fd.append('quality',$('#q').value);
+  fd.append('sharpen',$('#sh').checked);fd.append('strip',$('#st').checked);
+  $('#go').disabled=true;$('#go').textContent='Resizing…';
+  try{
+    const r=await fetch('/api/resize',{method:'POST',body:fd});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.detail||'Resize failed.');
+    show(j);
+  }catch(e){note(e.message,'err')}
+  update();
+};
+
+function show({job_id,results}){
+  const out=$('#out');out.replaceChildren();
+  const total=results.reduce((a,r)=>a+r.outputs.length,0);
+  if(total)out.append(el('div',{class:'bar',style:'margin-top:24px'},
+    el('div',{class:'note ok',style:'margin:0;flex:1'},`${total} image${total>1?'s':''} created.`),
+    el('a',{href:`/api/jobs/${job_id}/zip`},el('button',{class:'p',type:'button'},'Download all as ZIP'))));
+  for(const r of results){
+    out.append(el('div',{class:'src'},el('b',{},r.source),el('span',{},r.width?`${r.width} × ${r.height} · ${kb(r.bytes)}`:kb(r.bytes))));
+    if(r.error){out.append(el('div',{class:'note err'},r.error));continue}
+    if(r.outputs.length){
+      const rows=r.outputs.map(o=>{const u=`/api/jobs/${job_id}/files/${o.id}`;
+        return el('tr',{},el('td',{},el('img',{src:u,alt:'',loading:'lazy'})),el('td',{},o.label),
+          el('td',{class:'m'},`${o.width} × ${o.height}`),el('td',{class:'m'},kb(o.bytes)),
+          el('td',{},el('a',{href:u+'?download=1',download:o.filename},'Download')))});
+      out.append(el('div',{class:'wrap'},el('table',{},el('thead',{},el('tr',{},...['Preview','Size','Dimensions','File size',''].map(h=>el('th',{},h)))),el('tbody',{},rows))));
+    }
+    r.skipped.forEach(s=>out.append(el('div',{class:'note warn'},`Skipped ${s.label}: ${s.reason}.`)));
+  }
+}
+
+fetch('/api/presets').then(r=>r.json()).then(p=>{
+  sizes=p.map(s=>({...s,on:['thumbnail','small','medium','large'].includes(s.id)}));renderSizes();
+}).catch(()=>note('Could not load sizes. Is the server running?','err'));
+</script>
+</body>
+</html>

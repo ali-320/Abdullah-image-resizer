@@ -1,0 +1,5 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+# The [binary] extra bundles libvips (JPEG, PNG, WebP, AVIF), so no system install is needed.
+pyvips[binary]>=2.2.3
